@@ -1,0 +1,26 @@
+import swc from "unplugin-swc";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [
+    swc.vite({
+      module: { type: "es6" },
+      jsc: {
+        target: "es2023",
+        parser: { syntax: "typescript", decorators: true },
+        transform: { legacyDecorator: true, decoratorMetadata: true },
+      },
+    }),
+  ],
+  test: {
+    environment: "node",
+    include: ["test/**/*.int-spec.ts"],
+    env: {
+      NODE_ENV: "test",
+      PORT: "4000",
+      FRONTEND_URL: "http://localhost:3000",
+      API_PREFIX: "api/v1",
+      SWAGGER_ENABLED: "true",
+    },
+  },
+});
