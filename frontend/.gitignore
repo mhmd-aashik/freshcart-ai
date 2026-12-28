@@ -50,3 +50,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.code-workspace
+
+# Next.js generated types
+next-env.d.ts
