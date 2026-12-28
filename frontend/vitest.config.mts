@@ -17,7 +17,11 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
-      include: ["src/lib/**/*.ts", "src/components/auth/**/*.tsx"],
+      include: [
+        "src/lib/**/*.ts",
+        "src/components/auth/**/*.tsx",
+        "src/components/admin/**/*.tsx",
+      ],
       exclude: ["src/**/*.test.{ts,tsx}"],
     },
   },

@@ -9,14 +9,20 @@ import { Button } from "@/components/ui/button";
 
 export type ProtectedPageShellProps = {
   children: ReactNode;
+  contentWidth?: "narrow" | "wide";
 };
 
-export function ProtectedPageShell({ children }: ProtectedPageShellProps) {
+export function ProtectedPageShell({
+  children,
+  contentWidth = "narrow",
+}: ProtectedPageShellProps) {
+  const isWide = contentWidth === "wide";
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="border-b border-border">
         <Container
-          size="narrow"
+          size={isWide ? "content" : "narrow"}
           className="flex h-16 items-center justify-between gap-3"
         >
           <Link
@@ -40,9 +46,21 @@ export function ProtectedPageShell({ children }: ProtectedPageShellProps) {
         </Container>
       </header>
 
-      <main className="flex flex-1 justify-center py-10 sm:py-16">
-        <Container size="narrow">
-          <div className="mx-auto w-full max-w-xl space-y-6">{children}</div>
+      <main
+        className={
+          isWide
+            ? "flex flex-1 py-8 sm:py-10"
+            : "flex flex-1 justify-center py-10 sm:py-16"
+        }
+      >
+        <Container size={isWide ? "content" : "narrow"}>
+          <div
+            className={
+              isWide ? "w-full space-y-8" : "mx-auto w-full max-w-xl space-y-6"
+            }
+          >
+            {children}
+          </div>
         </Container>
       </main>
     </div>
