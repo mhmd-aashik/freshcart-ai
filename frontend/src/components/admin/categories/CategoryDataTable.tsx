@@ -11,10 +11,12 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderTree,
+  LoaderCircle,
   Plus,
   SearchX,
 } from "lucide-react";
 
+import { EmptyState } from "@/components/shared/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -34,7 +36,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { EmptyState } from "@/components/shared/EmptyState";
 import {
   CATEGORY_PAGE_SIZE_OPTIONS,
   DEFAULT_CATEGORY_SORTING,
@@ -42,8 +43,8 @@ import {
 } from "@/lib/categories/category-table";
 import {
   CATEGORY_SORT_FIELDS,
-  type Category,
   type CategoryPaginationState,
+  type CategoryResponse,
   type CategorySortField,
   type CategorySortingState,
 } from "@/types/categories";
@@ -57,26 +58,26 @@ import {
 } from "./CategoryTableColumns";
 
 export type CategoryDataTableProps = {
-  rows: Category[];
+  rows: CategoryResponse[];
   totalCount: number;
   pageCount: number;
   pagination: CategoryPaginationState;
   sorting: CategorySortingState;
   startIndex: number;
   endIndex: number;
-  hasAnyCategories: boolean;
   hasActiveFilters: boolean;
   parentNameMap: ReadonlyMap<string, string>;
+  isFetching?: boolean;
   onSortingChange: (sorting: CategorySortingState) => void;
   onPaginationChange: (pagination: CategoryPaginationState) => void;
-  onEdit: (category: Category) => void;
-  onDelete: (category: Category) => void;
+  onEdit: (category: CategoryResponse) => void;
+  onDelete: (category: CategoryResponse) => void;
   onAdd: () => void;
   onClearFilters: () => void;
 };
 
 function isCategorySortField(value: string): value is CategorySortField {
-  return (CATEGORY_SORT_FIELDS as readonly string[]).includes(value);
+  return CATEGORY_SORT_FIELDS.some((field) => field === value);
 }
 
 export function CategoryDataTable({
@@ -87,9 +88,9 @@ export function CategoryDataTable({
   sorting,
   startIndex,
   endIndex,
-  hasAnyCategories,
   hasActiveFilters,
   parentNameMap,
+  isFetching = false,
   onSortingChange,
   onPaginationChange,
   onEdit,
@@ -177,16 +178,21 @@ export function CategoryDataTable({
   });
 
   if (rows.length === 0) {
-    if (!hasAnyCategories) {
+    if (totalCount > 0) {
       return (
         <EmptyState
-          title="No categories yet"
-          description="Create your first category to start organizing products."
+          title="No categories on this page"
+          description="The category list changed. Return to the first page to see available categories."
           icon={FolderTree}
           action={
-            <Button type="button" onClick={onAdd}>
-              <Plus aria-hidden="true" />
-              Add category
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onPaginationChange({ ...pagination, pageIndex: 0 });
+              }}
+            >
+              Back to first page
             </Button>
           }
         />
@@ -210,9 +216,15 @@ export function CategoryDataTable({
 
     return (
       <EmptyState
-        title="No categories to display"
-        description="There are no categories available right now."
+        title="No categories yet"
+        description="Create your first category to start organizing products."
         icon={FolderTree}
+        action={
+          <Button type="button" onClick={onAdd}>
+            <Plus aria-hidden="true" />
+            Add category
+          </Button>
+        }
       />
     );
   }
@@ -220,7 +232,10 @@ export function CategoryDataTable({
   const tableRows = table.getRowModel().rows;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <div
+      aria-busy={isFetching}
+      className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+    >
       <div className="hidden md:block">
         <Table>
           <TableCaption className="sr-only">Categories</TableCaption>
@@ -333,14 +348,28 @@ export function CategoryDataTable({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-body-sm text-muted-foreground"
-        >
-          Showing {startIndex}–{endIndex} of {totalCount}{" "}
-          {totalCount === 1 ? "category" : "categories"}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-body-sm text-muted-foreground"
+          >
+            Showing {startIndex}–{endIndex} of {totalCount}{" "}
+            {totalCount === 1 ? "category" : "categories"}
+          </p>
+          {isFetching ? (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 text-caption text-muted-foreground"
+            >
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-3.5 animate-spin motion-reduce:animate-none"
+              />
+              Refreshing…
+            </span>
+          ) : null}
+        </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">

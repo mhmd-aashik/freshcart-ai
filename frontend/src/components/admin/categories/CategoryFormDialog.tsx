@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
@@ -27,10 +28,7 @@ import {
   CATEGORY_SLUG_MAX_LENGTH,
   normalizeCategorySlug,
 } from "@/lib/categories/category-slug";
-import {
-  getAssignableParentOptions,
-  hasNonDeletedChildren,
-} from "@/lib/categories/category-table";
+import { getCategoryFormErrors } from "@/lib/categories/category-errors";
 import {
   CATEGORY_DESCRIPTION_MAX_LENGTH,
   CATEGORY_IMAGE_URL_MAX_LENGTH,
@@ -38,37 +36,52 @@ import {
   CATEGORY_NO_PARENT_VALUE,
   CATEGORY_SORT_ORDER_MAX,
   createCategoryFormSchema,
-  createEditCategoryFormSchema,
+  editCategoryFormSchema,
   toCategoryFormValues,
-  validateCategoryBusinessRules,
 } from "@/lib/validation/categories";
 import type {
-  Category,
+  CategoryFormField,
+  CategoryFormFieldErrors,
   CategoryFormMode,
   CategoryFormValues,
+  CategoryResponse,
 } from "@/types/categories";
 
 export type CategoryFormDialogProps = {
   open: boolean;
   mode: CategoryFormMode;
-  category: Category | null;
-  categories: readonly Category[];
+  category: CategoryResponse | null;
+  parentOptions: CategoryResponse[];
+  parentOptionsLoading?: boolean;
+  parentOptionsError?: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: CategoryFormValues) => void;
+  onSubmit: (values: CategoryFormValues) => Promise<void>;
 };
 
 type CategoryFormProps = {
   mode: CategoryFormMode;
-  category: Category | null;
-  categories: readonly Category[];
+  category: CategoryResponse | null;
+  parentOptions: CategoryResponse[];
+  parentOptionsLoading: boolean;
+  parentOptionsError: boolean;
   onCancel: () => void;
-  onSubmit: (values: CategoryFormValues) => void;
+  onSubmit: (values: CategoryFormValues) => Promise<void>;
 };
 
 type FieldErrorProps = {
   id: string;
   message?: string;
 };
+
+const FORM_FIELDS: readonly CategoryFormField[] = [
+  "name",
+  "slug",
+  "description",
+  "imageUrl",
+  "parentId",
+  "isActive",
+  "sortOrder",
+];
 
 function FieldError({ id, message }: FieldErrorProps) {
   if (!message) {
@@ -92,21 +105,21 @@ function describedBy(
 function CategoryForm({
   mode,
   category,
-  categories,
+  parentOptions,
+  parentOptionsLoading,
+  parentOptionsError,
   onCancel,
   onSubmit,
 }: CategoryFormProps) {
   const isEditing = mode === "edit" && category !== null;
-  const schema = isEditing
-    ? createEditCategoryFormSchema(category?.imageUrl)
-    : createCategoryFormSchema;
+  const schema = isEditing ? editCategoryFormSchema : createCategoryFormSchema;
   const {
     control,
     register,
     handleSubmit,
     setError,
     setValue,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(schema),
     defaultValues: toCategoryFormValues(category ?? undefined),
@@ -118,61 +131,61 @@ function CategoryForm({
   const slugValue = useWatch({ control, name: "slug" });
   const parentIdValue = useWatch({ control, name: "parentId" });
   const isActiveValue = useWatch({ control, name: "isActive" });
-  const parentOptions = getAssignableParentOptions(categories, category);
-  const hasChildren =
-    isEditing && category
-      ? hasNonDeletedChildren(categories, category.id)
-      : false;
+
+  const currentParentId = category?.parentId ?? null;
+  const assignableParentOptions = parentOptions.filter(
+    (option) =>
+      option.id !== category?.id &&
+      (option.isActive || option.id === currentParentId),
+  );
   const generatedSlug =
     !isEditing && slugValue.trim().length === 0
       ? normalizeCategorySlug(nameValue)
       : null;
 
-  const handleValidSubmit = (values: CategoryFormValues): void => {
-    const businessErrors = validateCategoryBusinessRules({
-      categories,
-      values,
-      mode,
-      editingCategoryId: category?.id,
-    });
-    let hasErrors = false;
+  const applyFieldErrors = (fieldErrors: CategoryFormFieldErrors): boolean => {
+    let hasFieldErrors = false;
 
-    if (businessErrors.slug) {
-      setError("slug", { type: "manual", message: businessErrors.slug });
-      hasErrors = true;
+    for (const field of FORM_FIELDS) {
+      const message = fieldErrors[field];
+
+      if (message) {
+        setError(field, { type: "manual", message });
+        hasFieldErrors = true;
+      }
     }
 
-    if (businessErrors.parentId) {
-      setError("parentId", {
-        type: "manual",
-        message: businessErrors.parentId,
-      });
-      hasErrors = true;
-    }
-
-    if (businessErrors.isActive) {
-      setError("isActive", {
-        type: "manual",
-        message: businessErrors.isActive,
-      });
-      hasErrors = true;
-    }
-
-    if (businessErrors.form) {
-      setError("root", { type: "manual", message: businessErrors.form });
-      hasErrors = true;
-    }
-
-    if (hasErrors) {
-      return;
-    }
-
-    onSubmit(values);
+    return hasFieldErrors;
   };
 
-  const parentHelpText = hasChildren
-    ? "Categories with subcategories must remain top-level."
-    : "Optional. Only top-level categories can be parents.";
+  const handleValidSubmit = async (
+    values: CategoryFormValues,
+  ): Promise<void> => {
+    try {
+      await onSubmit(values);
+    } catch (error: unknown) {
+      const { fieldErrors, formError } = getCategoryFormErrors(
+        error,
+        isEditing ? "update" : "create",
+      );
+      const hasFieldErrors = applyFieldErrors(fieldErrors);
+
+      if (formError) {
+        setError("root", { type: "manual", message: formError });
+      } else if (!hasFieldErrors) {
+        setError("root", {
+          type: "manual",
+          message: "We couldn't save the category. Please try again.",
+        });
+      }
+    }
+  };
+
+  const parentHelpText = parentOptionsLoading
+    ? "Loading parent categories…"
+    : parentOptionsError
+      ? "Parent categories couldn't be loaded. You can still save without changing the parent."
+      : "Optional. Only active top-level categories can be parents.";
 
   return (
     <form
@@ -187,6 +200,7 @@ function CategoryForm({
           autoComplete="off"
           maxLength={CATEGORY_NAME_MAX_LENGTH}
           placeholder="Fresh Vegetables"
+          disabled={isSubmitting}
           aria-invalid={errors.name ? true : undefined}
           aria-describedby={describedBy(errors.name && "category-name-error")}
           {...register("name")}
@@ -202,6 +216,7 @@ function CategoryForm({
           maxLength={CATEGORY_SLUG_MAX_LENGTH}
           placeholder="fresh-vegetables"
           className="font-mono"
+          disabled={isSubmitting}
           aria-invalid={errors.slug ? true : undefined}
           aria-describedby={describedBy(
             "category-slug-help",
@@ -234,6 +249,7 @@ function CategoryForm({
           rows={3}
           maxLength={CATEGORY_DESCRIPTION_MAX_LENGTH}
           placeholder="Optional short description for shoppers."
+          disabled={isSubmitting}
           aria-invalid={errors.description ? true : undefined}
           aria-describedby={describedBy(
             "category-description-help",
@@ -263,6 +279,7 @@ function CategoryForm({
           autoComplete="off"
           maxLength={CATEGORY_IMAGE_URL_MAX_LENGTH}
           placeholder="https://example.com/category.jpg"
+          disabled={isSubmitting}
           aria-invalid={errors.imageUrl ? true : undefined}
           aria-describedby={describedBy(
             "category-image-url-help",
@@ -292,7 +309,7 @@ function CategoryForm({
               shouldValidate: true,
             });
           }}
-          disabled={hasChildren}
+          disabled={isSubmitting || parentOptionsLoading}
         >
           <SelectTrigger
             id="category-parent"
@@ -309,7 +326,7 @@ function CategoryForm({
             <SelectItem value={CATEGORY_NO_PARENT_VALUE}>
               No parent (top-level)
             </SelectItem>
-            {parentOptions.map((option) => (
+            {assignableParentOptions.map((option) => (
               <SelectItem
                 key={option.id}
                 value={option.id}
@@ -337,6 +354,7 @@ function CategoryForm({
         <Checkbox
           id="category-active"
           checked={isActiveValue}
+          disabled={isSubmitting}
           onCheckedChange={(checked) => {
             setValue("isActive", checked === true, {
               shouldDirty: true,
@@ -376,6 +394,7 @@ function CategoryForm({
           min={0}
           max={CATEGORY_SORT_ORDER_MAX}
           step={1}
+          disabled={isSubmitting}
           aria-invalid={errors.sortOrder ? true : undefined}
           aria-describedby={describedBy(
             "category-sort-order-help",
@@ -398,11 +417,28 @@ function CategoryForm({
       <FieldError id="category-form-error" message={errors.root?.message} />
 
       <DialogFooter className="pt-1">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Cancel
         </Button>
-        <Button type="submit">
-          {isEditing ? "Save changes" : "Create category"}
+        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+          {isSubmitting ? (
+            <LoaderCircle
+              aria-hidden="true"
+              className="animate-spin motion-reduce:animate-none"
+            />
+          ) : null}
+          {isSubmitting
+            ? isEditing
+              ? "Saving…"
+              : "Creating…"
+            : isEditing
+              ? "Save changes"
+              : "Create category"}
         </Button>
       </DialogFooter>
     </form>
@@ -413,7 +449,9 @@ export function CategoryFormDialog({
   open,
   mode,
   category,
-  categories,
+  parentOptions,
+  parentOptionsLoading = false,
+  parentOptionsError = false,
   onOpenChange,
   onSubmit,
 }: CategoryFormDialogProps) {
@@ -438,7 +476,9 @@ export function CategoryFormDialog({
             key={`${mode}-${category?.id ?? "new"}`}
             mode={mode}
             category={category}
-            categories={categories}
+            parentOptions={parentOptions}
+            parentOptionsLoading={parentOptionsLoading}
+            parentOptionsError={parentOptionsError}
             onCancel={() => {
               onOpenChange(false);
             }}

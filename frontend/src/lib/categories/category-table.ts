@@ -50,7 +50,7 @@ const categoryDateFormatter = new Intl.DateTimeFormat("en-US", {
 export function getVisibleCategories(
   categories: readonly Category[],
 ): Category[] {
-  return categories.filter((category) => category.deletedAt === null);
+  return categories.filter((category) => (category.deletedAt ?? null) === null);
 }
 
 export function getCategorySummary(

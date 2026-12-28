@@ -6,7 +6,11 @@ export const CATEGORY_SORT_DIRECTIONS = ["asc", "desc"] as const;
 
 export type CategorySortDirection = (typeof CATEGORY_SORT_DIRECTIONS)[number];
 
-export type Category = {
+/**
+ * Mirrors the backend category response DTO. The backend keeps `deletedAt`
+ * internally for soft deletion but never exposes it over HTTP.
+ */
+export type CategoryResponse = {
   id: string;
   name: string;
   slug: string;
@@ -17,14 +21,45 @@ export type Category = {
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
-  deletedAt: string | null;
 };
 
 /**
- * Mirrors the backend category response DTO. The backend keeps `deletedAt`
- * internally for soft deletion but never exposes it over HTTP.
+ * Internal/legacy UI model retained for the mock helpers used by existing
+ * tests. Runtime API components consume `CategoryResponse`.
  */
-export type CategoryResponse = Omit<Category, "deletedAt">;
+export type Category = CategoryResponse & {
+  deletedAt?: string | null;
+};
+
+export type CategoryPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type CategoryPaginatedResponse = {
+  items: CategoryResponse[];
+  pagination: CategoryPagination;
+};
+
+export type CategoryListQuery = {
+  page: number;
+  limit: number;
+  search?: string;
+  parentId?: string;
+  sortBy: CategorySortField;
+  sortDirection: CategorySortDirection;
+};
+
+export type CategoryListQueryInput = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  parentId?: string | null;
+  sortBy?: CategorySortField;
+  sortDirection?: CategorySortDirection;
+};
 
 export type CategoryStatusFilter = "all" | "active" | "inactive";
 
@@ -63,6 +98,12 @@ export type CategoryFormValues = {
   isActive: boolean;
   sortOrder: string;
 };
+
+export type CategoryFormField = keyof CategoryFormValues;
+
+export type CategoryFormFieldErrors = Partial<
+  Record<CategoryFormField, string>
+>;
 
 export type CreateCategoryInput = {
   name: string;

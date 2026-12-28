@@ -1,21 +1,29 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { CircleCheck, Plus } from "lucide-react";
 
+import { ErrorState } from "@/components/shared/ErrorState";
+import { LoadingState } from "@/components/shared/LoadingState";
 import { Button } from "@/components/ui/button";
-import { normalizeCategorySlug } from "@/lib/categories/category-slug";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import {
+  useAdminCategories,
+  useParentCategoryOptions,
+} from "@/hooks/categories/use-category-queries";
+import {
+  useCreateCategory,
+  useDeleteCategory,
+  useUpdateCategory,
+} from "@/hooks/categories/use-category-mutations";
+import { isApiError } from "@/lib/api/errors";
+import { getCategoryErrorMessage } from "@/lib/categories/category-errors";
+import { toCategoryListQuery } from "@/lib/categories/category-query";
 import {
   DEFAULT_CATEGORY_FILTERS,
   DEFAULT_CATEGORY_PAGINATION,
   DEFAULT_CATEGORY_SORTING,
-  filterCategories,
-  getActiveChildren,
-  getCategoryNameMap,
-  getCategorySummary,
-  getParentFilterOptions,
-  paginateCategories,
-  sortCategories,
 } from "@/lib/categories/category-table";
 import {
   toCreateCategoryInput,
@@ -26,6 +34,7 @@ import type {
   CategoryFormMode,
   CategoryFormValues,
   CategoryPaginationState,
+  CategoryResponse,
   CategorySortingState,
   CategoryTableFilters,
 } from "@/types/categories";
@@ -36,19 +45,26 @@ import { CategoryFormDialog } from "./CategoryFormDialog";
 import { CategorySummaryCards } from "./CategorySummaryCards";
 import { CategoryToolbar } from "./CategoryToolbar";
 
+const SEARCH_DEBOUNCE_MS = 300;
+const EMPTY_CATEGORIES: CategoryResponse[] = [];
+
 export type CategoryManagementProps = {
-  initialCategories: Category[];
+  adminUserId?: string;
+  /**
+   * Legacy Phase 08B mock-test prop retained for compilation compatibility.
+   * The connected implementation ignores it and always uses the API.
+   */
+  initialCategories?: Category[];
 };
 
 type CategoryFormDialogState =
-  { mode: "create"; category: null } | { mode: "edit"; category: Category };
+  | { mode: "create"; category: null }
+  | { mode: "edit"; category: CategoryResponse };
 
 export function CategoryManagement({
-  initialCategories,
+  adminUserId = "",
 }: CategoryManagementProps) {
-  const [categories, setCategories] = useState<Category[]>(() =>
-    initialCategories.map((category) => ({ ...category })),
-  );
+  const isAdminQueryEnabled = adminUserId.trim().length > 0;
   const [filters, setFilters] = useState<CategoryTableFilters>({
     ...DEFAULT_CATEGORY_FILTERS,
   });
@@ -61,39 +77,71 @@ export function CategoryManagement({
   const [formDialog, setFormDialog] = useState<CategoryFormDialogState | null>(
     null,
   );
-  const [deleteCategory, setDeleteCategory] = useState<Category | null>(null);
+  const [deleteCategory, setDeleteCategory] = useState<CategoryResponse | null>(
+    null,
+  );
   const [announcement, setAnnouncement] = useState<string | null>(null);
 
-  const summary = useMemo(() => getCategorySummary(categories), [categories]);
-  const parentFilterOptions = useMemo(
-    () => getParentFilterOptions(categories),
-    [categories],
+  const debouncedSearch = useDebouncedValue(filters.search, SEARCH_DEBOUNCE_MS);
+  const listQuery = useMemo(
+    () =>
+      toCategoryListQuery({
+        filters,
+        sorting,
+        pagination,
+        debouncedSearch,
+      }),
+    [debouncedSearch, filters, pagination, sorting],
   );
-  const parentNameMap = useMemo(
-    () => getCategoryNameMap(categories),
-    [categories],
-  );
-  const hasActiveFilters =
-    filters.search.trim().length > 0 ||
-    filters.status !== "all" ||
-    filters.parentId !== "all";
 
-  const filteredCategories = useMemo(
-    () => filterCategories(categories, filters),
-    [categories, filters],
-  );
-  const sortedCategories = useMemo(
-    () => sortCategories(filteredCategories, sorting),
-    [filteredCategories, sorting],
-  );
-  const pageResult = useMemo(
-    () => paginateCategories(sortedCategories, pagination),
-    [sortedCategories, pagination],
-  );
-  const effectivePagination = useMemo(
-    () => ({ ...pagination, pageIndex: pageResult.pageIndex }),
-    [pagination, pageResult.pageIndex],
-  );
+  const categoriesQuery = useAdminCategories(listQuery, {
+    enabled: isAdminQueryEnabled,
+  });
+  const parentOptionsQuery = useParentCategoryOptions({
+    enabled: isAdminQueryEnabled,
+  });
+  const createCategoryMutation = useCreateCategory();
+  const updateCategoryMutation = useUpdateCategory();
+  const deleteCategoryMutation = useDeleteCategory();
+
+  const data = categoriesQuery.data;
+  const categories = data?.items ?? EMPTY_CATEGORIES;
+  const parentOptions = parentOptionsQuery.data ?? EMPTY_CATEGORIES;
+  const parentNameMap = useMemo(() => {
+    const names = new Map<string, string>();
+
+    for (const option of parentOptions) {
+      names.set(option.id, option.name);
+    }
+
+    for (const category of categories) {
+      names.set(category.id, category.name);
+    }
+
+    return names;
+  }, [categories, parentOptions]);
+
+  const hasActiveFilters =
+    filters.search.trim().length > 0 || filters.parentId !== "all";
+  const totalCount = data?.pagination.total ?? 0;
+  const pageCount = data?.pagination.totalPages ?? 0;
+  const serverPage = data?.pagination.page ?? pagination.pageIndex + 1;
+  const serverLimit = data?.pagination.limit ?? pagination.pageSize;
+  const startIndex =
+    totalCount === 0
+      ? 0
+      : Math.min((serverPage - 1) * serverLimit + 1, totalCount);
+  const endIndex =
+    totalCount === 0 ? 0 : Math.min(serverPage * serverLimit, totalCount);
+
+  const isUnauthorizedError =
+    isApiError(categoriesQuery.error) && categoriesQuery.error.status === 401;
+  const queryErrorMessage = categoriesQuery.error
+    ? getCategoryErrorMessage(categoriesQuery.error, "list")
+    : null;
+  const deleteErrorMessage = deleteCategoryMutation.error
+    ? getCategoryErrorMessage(deleteCategoryMutation.error, "delete")
+    : null;
 
   const handleFiltersChange = (nextFilters: CategoryTableFilters): void => {
     setFilters(nextFilters);
@@ -113,71 +161,51 @@ export function CategoryManagement({
   const handlePaginationChange = (
     nextPagination: CategoryPaginationState,
   ): void => {
-    setPagination(nextPagination);
+    setPagination((previous) =>
+      nextPagination.pageSize !== previous.pageSize
+        ? { ...nextPagination, pageIndex: 0 }
+        : nextPagination,
+    );
   };
 
-  const handleOpenCreate = useCallback((): void => {
+  const handleOpenCreate = (): void => {
+    createCategoryMutation.reset();
+    updateCategoryMutation.reset();
     setAnnouncement(null);
     setFormDialog({ mode: "create", category: null });
-  }, []);
+  };
 
-  const handleEdit = useCallback((category: Category): void => {
+  const handleEdit = (category: CategoryResponse): void => {
+    createCategoryMutation.reset();
+    updateCategoryMutation.reset();
     setAnnouncement(null);
     setFormDialog({ mode: "edit", category });
-  }, []);
+  };
 
-  const handleDelete = useCallback((category: Category): void => {
+  const handleDelete = (category: CategoryResponse): void => {
+    deleteCategoryMutation.reset();
     setAnnouncement(null);
     setDeleteCategory(category);
-  }, []);
+  };
 
-  const handleFormSubmit = (values: CategoryFormValues): void => {
+  const handleFormSubmit = async (
+    values: CategoryFormValues,
+  ): Promise<void> => {
     if (!formDialog) {
       return;
     }
 
-    const now = new Date().toISOString();
-
     if (formDialog.mode === "edit") {
       const input = toUpdateCategoryInput(values);
-      const targetId = formDialog.category.id;
-
-      setCategories((previous) =>
-        previous.map((category) =>
-          category.id === targetId
-            ? {
-                ...category,
-                name: input.name ?? category.name,
-                slug: input.slug ?? category.slug,
-                description: input.description ?? null,
-                imageUrl: input.imageUrl ?? null,
-                parentId: input.parentId ?? null,
-                isActive: input.isActive ?? category.isActive,
-                sortOrder: input.sortOrder ?? category.sortOrder,
-                updatedAt: now,
-              }
-            : category,
-        ),
-      );
+      await updateCategoryMutation.mutateAsync({
+        id: formDialog.category.id,
+        input,
+      });
       setAnnouncement(`“${values.name.trim()}” was updated.`);
     } else {
       const input = toCreateCategoryInput(values);
-      const newCategory: Category = {
-        id: crypto.randomUUID(),
-        name: input.name,
-        slug: input.slug ?? normalizeCategorySlug(input.name),
-        description: input.description ?? null,
-        imageUrl: input.imageUrl ?? null,
-        parentId: input.parentId ?? null,
-        isActive: input.isActive ?? true,
-        sortOrder: input.sortOrder ?? 0,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      };
-
-      setCategories((previous) => [...previous, newCategory]);
-      setAnnouncement(`“${newCategory.name}” was created.`);
+      const created = await createCategoryMutation.mutateAsync(input);
+      setAnnouncement(`“${created.name}” was created.`);
     }
 
     setPagination((previous) => ({ ...previous, pageIndex: 0 }));
@@ -189,25 +217,22 @@ export function CategoryManagement({
       return;
     }
 
-    const now = new Date().toISOString();
     const target = deleteCategory;
 
-    setCategories((previous) =>
-      previous.map((category) =>
-        category.id === target.id
-          ? { ...category, deletedAt: now, updatedAt: now }
-          : category,
-      ),
-    );
-    setDeleteCategory(null);
-    setPagination((previous) => ({ ...previous, pageIndex: 0 }));
-    setAnnouncement(`“${target.name}” was deleted.`);
+    deleteCategoryMutation.mutate(target.id, {
+      onSuccess: () => {
+        setAnnouncement(`“${target.name}” was deleted.`);
+        setDeleteCategory(null);
+        setPagination((previous) => ({ ...previous, pageIndex: 0 }));
+      },
+    });
   };
 
   const formMode: CategoryFormMode = formDialog?.mode ?? "create";
-  const deleteActiveChildCount = deleteCategory
-    ? getActiveChildren(categories, deleteCategory.id).length
-    : 0;
+  const isFormMutationPending =
+    createCategoryMutation.isPending || updateCategoryMutation.isPending;
+  const isInitialLoading = categoriesQuery.isPending && !data;
+  const hasInitialError = categoriesQuery.isError && !data;
 
   return (
     <section className="space-y-8" aria-labelledby="categories-heading">
@@ -227,6 +252,7 @@ export function CategoryManagement({
         <Button
           type="button"
           onClick={handleOpenCreate}
+          disabled={!isAdminQueryEnabled}
           className="sm:self-end"
         >
           <Plus aria-hidden="true" />
@@ -247,44 +273,117 @@ export function CategoryManagement({
         </p>
       ) : null}
 
-      <CategorySummaryCards summary={summary} />
-
-      <div className="space-y-4">
-        <CategoryToolbar
-          filters={filters}
-          parentOptions={parentFilterOptions}
-          hasActiveFilters={hasActiveFilters}
-          onFiltersChange={handleFiltersChange}
-          onClearFilters={handleClearFilters}
+      {!isAdminQueryEnabled ? (
+        <ErrorState
+          title="Administrator access required"
+          description="Verify administrator access before loading categories."
         />
-
-        <CategoryDataTable
-          rows={pageResult.items}
-          totalCount={pageResult.total}
-          pageCount={pageResult.pageCount}
-          pagination={effectivePagination}
-          sorting={sorting}
-          startIndex={pageResult.startIndex}
-          endIndex={pageResult.endIndex}
-          hasAnyCategories={summary.total > 0}
-          hasActiveFilters={hasActiveFilters}
-          parentNameMap={parentNameMap}
-          onSortingChange={handleSortingChange}
-          onPaginationChange={handlePaginationChange}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-          onAdd={handleOpenCreate}
-          onClearFilters={handleClearFilters}
+      ) : isInitialLoading ? (
+        <LoadingState
+          label="Loading categories…"
+          description="Fetching categories from FreshCart AI."
         />
-      </div>
+      ) : hasInitialError ? (
+        <ErrorState
+          title={
+            isUnauthorizedError
+              ? "Your session has expired"
+              : "We couldn't load categories"
+          }
+          description={queryErrorMessage ?? "Please try again."}
+          action={
+            isUnauthorizedError ? (
+              <Button asChild variant="outline">
+                <Link href="/login">Sign in again</Link>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  void categoriesQuery.refetch();
+                }}
+              >
+                Try again
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <>
+          <CategorySummaryCards
+            total={data?.pagination.total ?? null}
+            active={null}
+            inactive={null}
+            totalLabel={
+              hasActiveFilters ? "Matching categories" : "Total categories"
+            }
+          />
+
+          <div className="space-y-4">
+            {categoriesQuery.isError ? (
+              <div
+                role="alert"
+                className="flex flex-col gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-body-sm text-foreground sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>
+                  {queryErrorMessage ??
+                    "We couldn't refresh categories. Showing the last loaded results."}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void categoriesQuery.refetch();
+                  }}
+                  disabled={categoriesQuery.isFetching}
+                >
+                  Try again
+                </Button>
+              </div>
+            ) : null}
+
+            <CategoryToolbar
+              filters={filters}
+              parentOptions={parentOptions}
+              parentOptionsLoading={parentOptionsQuery.isPending}
+              hasActiveFilters={hasActiveFilters}
+              onFiltersChange={handleFiltersChange}
+              onClearFilters={handleClearFilters}
+            />
+
+            <CategoryDataTable
+              rows={categories}
+              totalCount={totalCount}
+              pageCount={pageCount}
+              pagination={pagination}
+              sorting={sorting}
+              startIndex={startIndex}
+              endIndex={endIndex}
+              hasActiveFilters={hasActiveFilters}
+              parentNameMap={parentNameMap}
+              isFetching={categoriesQuery.isFetching}
+              onSortingChange={handleSortingChange}
+              onPaginationChange={handlePaginationChange}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              onAdd={handleOpenCreate}
+              onClearFilters={handleClearFilters}
+            />
+          </div>
+        </>
+      )}
 
       <CategoryFormDialog
         open={formDialog !== null}
         mode={formMode}
         category={formDialog?.category ?? null}
-        categories={categories}
+        parentOptions={parentOptions}
+        parentOptionsLoading={parentOptionsQuery.isPending}
+        parentOptionsError={parentOptionsQuery.isError}
         onOpenChange={(open) => {
-          if (!open) {
+          if (!open && !isFormMutationPending) {
             setFormDialog(null);
           }
         }}
@@ -293,9 +392,12 @@ export function CategoryManagement({
 
       <CategoryDeleteDialog
         category={deleteCategory}
-        activeChildCount={deleteActiveChildCount}
+        isPending={deleteCategoryMutation.isPending}
+        errorMessage={deleteErrorMessage}
         onCancel={() => {
-          setDeleteCategory(null);
+          if (!deleteCategoryMutation.isPending) {
+            setDeleteCategory(null);
+          }
         }}
         onConfirm={handleConfirmDelete}
       />

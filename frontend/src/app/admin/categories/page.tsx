@@ -9,7 +9,6 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { Button } from "@/components/ui/button";
 import { getServerAdminAccess } from "@/lib/auth/server";
-import { MOCK_CATEGORIES } from "@/lib/categories/mock-categories";
 
 export const metadata: Metadata = {
   title: "Categories — FreshCart AI",
@@ -68,5 +67,5 @@ async function CategoriesContent() {
     );
   }
 
-  return <CategoryManagement initialCategories={MOCK_CATEGORIES} />;
+  return <CategoryManagement adminUserId={access.userId} />;
 }

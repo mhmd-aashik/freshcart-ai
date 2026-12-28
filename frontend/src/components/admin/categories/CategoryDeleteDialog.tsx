@@ -1,8 +1,9 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
+
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -10,18 +11,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { Category } from "@/types/categories";
+import { Button } from "@/components/ui/button";
+import type { CategoryResponse } from "@/types/categories";
 
 export type CategoryDeleteDialogProps = {
-  category: Category | null;
-  activeChildCount: number;
+  category: CategoryResponse | null;
+  isPending: boolean;
+  errorMessage: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 };
 
 export function CategoryDeleteDialog({
   category,
-  activeChildCount,
+  isPending,
+  errorMessage,
   onCancel,
   onConfirm,
 }: CategoryDeleteDialogProps) {
@@ -29,13 +33,11 @@ export function CategoryDeleteDialog({
     return null;
   }
 
-  const isBlocked = activeChildCount > 0;
-
   return (
     <AlertDialog
       open
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !isPending) {
           onCancel();
         }
       }}
@@ -45,32 +47,37 @@ export function CategoryDeleteDialog({
           <AlertDialogTitle>Delete “{category.name}”?</AlertDialogTitle>
           <AlertDialogDescription>
             This soft-deletes the category and removes it from the admin list
-            and storefront. Its slug remains reserved.
+            and storefront. Its slug remains reserved. Categories with active
+            subcategories cannot be deleted.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {isBlocked ? (
+        {errorMessage ? (
           <p
             role="alert"
             className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-body-sm text-foreground"
           >
-            This category still has {activeChildCount} active{" "}
-            {activeChildCount === 1 ? "subcategory" : "subcategories"}.
-            Deactivate or delete them before deleting this category.
+            {errorMessage}
           </p>
         ) : null}
 
         <AlertDialogFooter>
-          {isBlocked ? (
-            <AlertDialogCancel>Close</AlertDialogCancel>
-          ) : (
-            <>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={onConfirm}>
-                Delete category
-              </AlertDialogAction>
-            </>
-          )}
+          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={onConfirm}
+            disabled={isPending}
+            aria-busy={isPending}
+          >
+            {isPending ? (
+              <LoaderCircle
+                aria-hidden="true"
+                className="animate-spin motion-reduce:animate-none"
+              />
+            ) : null}
+            {isPending ? "Deleting…" : "Delete category"}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

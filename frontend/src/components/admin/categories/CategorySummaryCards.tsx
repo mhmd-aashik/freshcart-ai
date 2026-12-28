@@ -2,44 +2,53 @@ import { CirclePause, CircleCheck, Layers3 } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import type { CategorySummary } from "@/types/categories";
 import type { LucideIcon } from "lucide-react";
 
 export type CategorySummaryCardsProps = {
-  summary: CategorySummary;
+  total: number | null;
+  active: number | null;
+  inactive: number | null;
+  totalLabel?: string;
 };
 
 type SummaryItem = {
   label: string;
-  value: number;
+  value: number | null;
   icon: LucideIcon;
   iconClassName: string;
 };
 
-export function CategorySummaryCards({ summary }: CategorySummaryCardsProps) {
+export function CategorySummaryCards({
+  total,
+  active,
+  inactive,
+  totalLabel = "Total categories",
+}: CategorySummaryCardsProps) {
   const items: SummaryItem[] = [
     {
-      label: "Total categories",
-      value: summary.total,
+      label: totalLabel,
+      value: total,
       icon: Layers3,
       iconClassName: "bg-accent-background text-accent-background-foreground",
     },
     {
       label: "Active",
-      value: summary.active,
+      value: active,
       icon: CircleCheck,
       iconClassName: "bg-success/10 text-success",
     },
     {
       label: "Inactive",
-      value: summary.inactive,
+      value: inactive,
       icon: CirclePause,
       iconClassName: "bg-muted text-muted-foreground",
     },
   ];
 
+  const hasUnavailableStatistics = active === null || inactive === null;
+
   return (
-    <section aria-label="Category summary">
+    <section aria-label="Category summary" className="space-y-2">
       <div className="grid gap-4 sm:grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon;
@@ -52,7 +61,11 @@ export function CategorySummaryCards({ summary }: CategorySummaryCardsProps) {
                     {item.label}
                   </p>
                   <p className="text-h2 font-semibold tracking-tight tabular-nums">
-                    {item.value}
+                    {item.value === null ? (
+                      <span aria-label="Not available">—</span>
+                    ) : (
+                      item.value
+                    )}
                   </p>
                 </div>
                 <span
@@ -69,6 +82,11 @@ export function CategorySummaryCards({ summary }: CategorySummaryCardsProps) {
           );
         })}
       </div>
+      {hasUnavailableStatistics ? (
+        <p className="text-caption text-muted-foreground">
+          Active and inactive totals aren&apos;t available from the current API.
+        </p>
+      ) : null}
     </section>
   );
 }

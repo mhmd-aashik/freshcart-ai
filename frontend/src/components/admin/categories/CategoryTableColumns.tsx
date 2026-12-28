@@ -11,20 +11,21 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCategoryDate } from "@/lib/categories/category-table";
-import type { Category } from "@/types/categories";
+import type { CategoryResponse } from "@/types/categories";
 
 import { CategoryImage } from "./CategoryImage";
 import { CategoryRowActions } from "./CategoryRowActions";
 
 export type CategoryTableMeta = {
   getParentName: (parentId: string | null) => string | null;
-  onEdit: (category: Category) => void;
-  onDelete: (category: Category) => void;
+  onEdit: (category: CategoryResponse) => void;
+  onDelete: (category: CategoryResponse) => void;
 };
 
 export const categoryTableFeatures = tableFeatures({
   rowSortingFeature,
   rowPaginationFeature,
+  // TanStack Table v9 type-only phantom slot; ignored at runtime.
   tableMeta: {} as CategoryTableMeta,
 });
 
@@ -66,7 +67,10 @@ function SortableColumnHeader({ label, column }: SortableColumnHeaderProps) {
   );
 }
 
-const columnHelper = createColumnHelper<CategoryTableFeatures, Category>();
+const columnHelper = createColumnHelper<
+  CategoryTableFeatures,
+  CategoryResponse
+>();
 
 export const categoryColumns = columnHelper.columns([
   columnHelper.display({

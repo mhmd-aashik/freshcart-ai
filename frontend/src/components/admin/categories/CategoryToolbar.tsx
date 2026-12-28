@@ -13,11 +13,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CATEGORY_SEARCH_MAX_LENGTH } from "@/lib/validation/categories";
-import type { Category, CategoryTableFilters } from "@/types/categories";
+import type {
+  CategoryResponse,
+  CategoryTableFilters,
+} from "@/types/categories";
 
 export type CategoryToolbarProps = {
   filters: CategoryTableFilters;
-  parentOptions: Category[];
+  parentOptions: CategoryResponse[];
+  parentOptionsLoading?: boolean;
   hasActiveFilters: boolean;
   onFiltersChange: (filters: CategoryTableFilters) => void;
   onClearFilters: () => void;
@@ -26,19 +30,11 @@ export type CategoryToolbarProps = {
 export function CategoryToolbar({
   filters,
   parentOptions,
+  parentOptionsLoading = false,
   hasActiveFilters,
   onFiltersChange,
   onClearFilters,
 }: CategoryToolbarProps) {
-  const handleStatusChange = (value: string): void => {
-    if (value === "all" || value === "active" || value === "inactive") {
-      onFiltersChange({
-        ...filters,
-        status: value,
-      });
-    }
-  };
-
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5 lg:flex-row lg:items-end">
       <div className="min-w-0 flex-1 space-y-2">
@@ -65,10 +61,11 @@ export function CategoryToolbar({
       <div className="grid gap-3 sm:grid-cols-2 lg:flex lg:items-end">
         <div className="space-y-2">
           <Label htmlFor="category-status-filter">Status</Label>
-          <Select value={filters.status} onValueChange={handleStatusChange}>
+          <Select value="all" disabled>
             <SelectTrigger
               id="category-status-filter"
               className="w-full lg:w-40"
+              aria-describedby="category-status-filter-note"
             >
               <SelectValue placeholder="All statuses" />
             </SelectTrigger>
@@ -78,6 +75,12 @@ export function CategoryToolbar({
               <SelectItem value="inactive">Inactive</SelectItem>
             </SelectContent>
           </Select>
+          <p
+            id="category-status-filter-note"
+            className="text-caption text-muted-foreground"
+          >
+            Status filtering isn&apos;t supported by the current API.
+          </p>
         </div>
 
         <div className="space-y-2">
@@ -87,6 +90,7 @@ export function CategoryToolbar({
             onValueChange={(value) => {
               onFiltersChange({ ...filters, parentId: value });
             }}
+            disabled={parentOptionsLoading}
           >
             <SelectTrigger
               id="category-parent-filter"
