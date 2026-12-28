@@ -29,7 +29,7 @@ These standards apply to all code in `backend/`. They complement the user's glob
 | Constants | UPPER_SNAKE_CASE | `MAX_CART_ITEMS`, `ORDER_STATUS` |
 | Database tables/columns | snake_case | `order_items`, `created_at` |
 | Env vars | UPPER_SNAKE_CASE | `DATABASE_URL`, `OPENROUTER_API_KEY` |
-| Test files | matching subject | `products.service.spec.ts`, `orders.e2e-spec.ts` |
+| Test files | matching subject | `products.service.spec.ts`, `orders.int-spec.ts` |
 
 - Use suffixes consistently: `*.dto.ts`, `*.service.ts`, `*.controller.ts`, `*.module.ts`, `*.repository.ts`, `*.guard.ts`, `*.filter.ts`, `*.interceptor.ts`, `*.spec.ts`.
 

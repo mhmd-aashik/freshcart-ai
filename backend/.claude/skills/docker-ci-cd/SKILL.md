@@ -41,7 +41,7 @@ Docker and CI/CD configuration is introduced only in the approved phase. These a
   2. Lint and formatting check.
   3. Typecheck (`tsc --noEmit`).
   4. Unit tests.
-  5. Integration/e2e tests against a PostgreSQL service container (with migrations applied).
+  5. Vitest + Supertest integration tests against a PostgreSQL service container (with migrations applied).
   6. Build the application and Docker image.
 - Cache Bun's install cache keyed on the lockfile; do not cache build outputs across unrelated branches.
 - Fail the pipeline on lint, type, or test failures; no `continue-on-error` on quality gates.

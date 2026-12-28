@@ -8,7 +8,7 @@ This file governs work in `backend/`. When Claude Code is launched from `backend
 - **Database:** PostgreSQL
 - **ORM:** Drizzle ORM + Drizzle Kit migrations
 - **AI provider:** OpenRouter (server-side only)
-- **Testing:** Jest-style unit tests, integration tests against a disposable PostgreSQL database, Supertest for HTTP (per project tooling)
+- **Testing:** Vitest unit tests, Vitest + Supertest integration tests against a disposable PostgreSQL database, Vitest Coverage for coverage
 - **Infrastructure:** Docker Compose (planned; not configured yet)
 - Nothing is scaffolded or installed yet — do not scaffold, install dependencies, create schemas, or write application code unless a phase explicitly approves it.
 
@@ -19,7 +19,7 @@ This file governs work in `backend/`. When Claude Code is launched from `backend
 | `backend-architect` | Module design, API contracts, schema design, auth model, ADRs, architecture review | `backend/docs/architecture/`, `backend/docs/api/`, approved instruction updates |
 | `backend-engineer` | Implements NestJS modules, controllers, services, DTOs, Drizzle schemas/queries/migrations, auth guards, REST endpoints | `backend/src/**`, `backend/test/**`, approved configs |
 | `ai-engineer` | OpenRouter integration, assistant module, prompts, tool calling, structured outputs, streaming, guardrails | `backend/src/modules/assistant/**`, AI tests, AI config keys |
-| `backend-qa-engineer` | Unit/integration/e2e API tests, contract/auth/validation verification, bug reports | `backend/test/**`, `*.spec.ts`, test fixtures/config |
+| `backend-qa-engineer` | Vitest unit/integration API tests, Supertest contract/auth/validation verification, coverage, bug reports | `backend/test/**`, `*.spec.ts`, `*.int-spec.ts`, test fixtures/config |
 | `devops-engineer` | Dockerfiles, Docker Compose, CI/CD, env templates, deployment/rollback — only in an approved infrastructure phase | Container, compose, CI/CD, `.env.example`, infra docs |
 
 Delegate to the matching agent. Do not create Docker/CI configuration until the user approves that phase.
@@ -35,7 +35,7 @@ Project skills (`.claude/skills/`):
 - `auth-and-authorization` — JWT/cookie sessions, password handling, RBAC, ownership
 - `owasp-security` — Top 10 controls, injection, headers/CORS, secrets, logging, SSRF, abuse limits
 - `openrouter-llm` — provider abstraction, prompts, tool calling, streaming, cost controls, AI guardrails
-- `backend-testing` — unit/integration/e2e layers, fixtures, isolation, security tests
+- `backend-testing` — unit/integration layers, Vitest, Supertest, coverage, fixtures, isolation, security tests
 - `docker-ci-cd` — multi-stage images, Compose, environment config, CI/CD conventions
 - `backend-coding-standards` — TypeScript/NestJS conventions, naming, errors, logging, DoD
 
@@ -58,7 +58,7 @@ Reusable user-level skills (installed globally; available when launched from `ba
 - Classes: `PascalCase` with role suffix (`ProductsService`, `ProductsModule`, `CreateProductDto`); no `I` prefix on interfaces.
 - Functions/variables: `camelCase`; constants: `UPPER_SNAKE_CASE`; env vars: `UPPER_SNAKE_CASE`.
 - Database tables/columns: `snake_case`; API JSON fields: `camelCase` (serialize consistently per contract).
-- Tests: `*.spec.ts` (unit), `*.int-spec.ts`/`*.e2e-spec.ts` or `test/**` for integration/e2e.
+- Tests: `*.spec.ts` (unit), `*.int-spec.ts` or `test/**` for Vitest + Supertest integration tests.
 
 ## Architectural boundaries
 
@@ -76,7 +76,8 @@ Reusable user-level skills (installed globally; available when launched from `ba
 - Integration tests for every endpoint: auth, roles, ownership, validation, success, error envelope, pagination; run against an isolated PostgreSQL test database with migrations applied.
 - Concurrency-sensitive paths (stock decrement, idempotent orders) have explicit tests.
 - AI provider is always mocked in tests — never call the live OpenRouter API.
-- Run the relevant commands from `package.json` (unit, integration/e2e) before declaring completion; report results honestly, including failures/skips. Never weaken or skip tests without approval.
+- Use Vitest for all automated tests; use Supertest with Vitest for API integration tests and Vitest Coverage (`bun run test:cov`) for coverage.
+- Run the relevant commands from `package.json` (`test`, `test:integration`, `test:cov`) before declaring completion; report results honestly, including failures/skips. Never weaken or skip tests without approval.
 
 ## Security requirements
 

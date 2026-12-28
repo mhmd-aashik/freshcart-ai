@@ -7,7 +7,8 @@ Customer storefront and admin dashboard for FreshCart AI, a smart grocery shoppi
 - Next.js (App Router), React, TypeScript (strict)
 - Tailwind CSS v4 (CSS-first tokens), shadcn/ui + Radix primitives
 - TanStack Query (server state), Zustand (client state), Zod (validation)
-- Playwright (e2e, accessibility)
+- Vitest + React Testing Library (unit/component), Vitest Coverage
+- Manual browser verification for complete user journeys
 
 ## Commands
 
@@ -21,6 +22,9 @@ bun run lint         # ESLint
 bun run typecheck    # generate Next.js route types and run tsc --noEmit
 bun run format       # format with Prettier
 bun run format:check # check formatting without writing
+bun run test         # run Vitest unit/component tests
+bun run test:watch   # run Vitest in watch mode
+bun run test:cov     # run Vitest with coverage
 ```
 
 ## Directory layout

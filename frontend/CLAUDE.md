@@ -9,7 +9,7 @@ This file governs work in `frontend/`. When Claude Code is launched from `fronte
 - **Server state:** TanStack Query
 - **Client state:** Zustand
 - **Validation:** Zod
-- **Testing:** Playwright (e2e, accessibility checks); component/unit tests per project tooling
+- **Testing:** Vitest + React Testing Library (unit/component tests), Vitest Coverage, Supertest for backend API integration tests; manual browser verification for complete user journeys
 - **Runtime / package manager:** Bun
 - Nothing is scaffolded or installed yet — do not scaffold, install dependencies, or write application code unless a phase explicitly approves it.
 
@@ -19,7 +19,7 @@ This file governs work in `frontend/`. When Claude Code is launched from `fronte
 | --- | --- | --- |
 | `ui-ux-designer` | Visual language, design tokens, user flows, component anatomy/states, responsive and accessibility specs | `frontend/docs/design/`, theme tokens in `src/app/globals.css`, visual customization of `src/components/ui/` |
 | `frontend-engineer` | Implements Next.js routes, components, data fetching, state, forms against API contracts | `frontend/src/**`, colocated tests, approved configs |
-| `frontend-qa-engineer` | Playwright e2e, component tests, accessibility and responsive verification, bug reports | `frontend/tests/**`, `frontend/e2e/**`, `*.test.*`/`*.spec.*`, `playwright.config.ts` |
+| `frontend-qa-engineer` | Vitest + React Testing Library component/unit tests, coverage, manual browser verification, accessibility and responsive review, bug reports | `frontend/src/**/*.test.ts(x)`, `frontend/tests/**`, `vitest.config.mts`, `vitest.setup.ts`, test fixtures/setup |
 
 Delegate to the matching agent for its specialty. Agents work only within their listed scope; anything outside requires approval.
 
@@ -32,7 +32,7 @@ Project skills (`.claude/skills/`):
 - `shadcn-ui` — component ownership, CLI additions, variants, accessibility
 - `tanstack-query` — query keys, caching, mutations, optimistic updates, SSR hydration
 - `zustand` — client-only stores, selectors, persistence safety
-- `playwright-testing` — e2e locators, fixtures, auth state, accessibility and visual checks
+- `frontend-testing` — Vitest + React Testing Library conventions, coverage, mocking, manual browser verification
 - `frontend-coding-standards` — TypeScript/React conventions, naming, errors, DoD
 
 Reusable user-level skills (already installed globally, do not duplicate):
@@ -64,7 +64,7 @@ Reusable user-level skills (already installed globally, do not duplicate):
 - Functions/variables: `camelCase`; true constants: `UPPER_SNAKE_CASE`.
 - Types/components: `PascalCase`; Next.js route files use framework names (`page.tsx`, `layout.tsx`, `route.ts`, `loading.tsx`, `error.tsx`).
 - Route groups: `(storefront)`, `(admin)`; env vars: `NEXT_PUBLIC_*` only for non-secret values.
-- Tests: `*.test.tsx` (component/unit), `*.spec.ts` under `tests/e2e/` (Playwright).
+- Tests: `*.test.ts` / `*.test.tsx` (Vitest unit/component tests, colocated in `src/`).
 
 ## Architectural boundaries
 
@@ -78,9 +78,10 @@ Reusable user-level skills (already installed globally, do not duplicate):
 
 ## Testing requirements
 
-- New or changed behavior needs tests: component/unit tests for logic and hooks; Playwright specs for critical user journeys (browse, search, cart, checkout, auth, admin).
-- Use role-based locators and web-first assertions; no arbitrary timeouts or `waitForTimeout`.
-- Key pages include accessibility checks (axe) and keyboard-path coverage; verify responsive breakpoints.
+- New or changed behavior needs Vitest tests: component/unit tests with React Testing Library for logic, forms, hooks, and interactive leaves; mock network/Next.js boundaries at the edge.
+- Use accessible role/label queries and user-event interactions; avoid implementation-detail selectors and arbitrary timers.
+- Use Vitest Coverage (`bun run test:cov`) for coverage reporting; keep meaningful coverage on auth, forms, validation, and shared logic.
+- Complete user journeys that depend on real browser behavior (cookies, CORS, redirects, hydration, responsive layouts, dark/light themes, keyboard/focus appearance) are verified manually in a browser and documented in `docs/testing.md`.
 - Run the relevant test commands from `package.json` before declaring completion; report failures and tests not run honestly. Never skip or weaken tests without approval.
 
 ## Security requirements
@@ -95,7 +96,7 @@ Reusable user-level skills (already installed globally, do not duplicate):
 
 - Scope respected: only approved files/modules changed; unrelated files untouched.
 - Typecheck, lint/format (when available), and production build succeed — or unavailable checks are reported.
-- Relevant unit/component and Playwright tests pass (or non-runnable ones are reported).
+- Relevant Vitest unit/component tests and coverage pass (or non-runnable ones are reported); complete browser journeys are manually verified where applicable.
 - Loading, empty, error, responsive, keyboard, and accessibility states verified for new UI.
 - API integration matches the agreed contract; no invented fields.
 - Files created/modified and verification results reported; work stops for approval.

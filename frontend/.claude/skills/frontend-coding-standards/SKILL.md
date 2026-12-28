@@ -41,7 +41,7 @@ These standards apply to all code in `frontend/`. They complement the user's glo
 | True constants | UPPER_SNAKE_CASE | `MAX_CART_ITEMS` |
 | Next.js route files | framework names | `page.tsx`, `layout.tsx`, `route.ts` |
 | Env vars | UPPER_SNAKE_CASE | `NEXT_PUBLIC_API_URL` |
-| Test files | matching subject | `ProductCard.test.tsx`, `checkout.spec.ts` |
+| Test files | matching subject | `ProductCard.test.tsx`, `auth.test.ts` |
 
 ## Imports and formatting
 
@@ -68,7 +68,7 @@ These standards apply to all code in `frontend/`. They complement the user's glo
 
 - Typecheck passes (`bun run typecheck` or equivalent in `package.json`).
 - Lint and formatting checks pass on touched files.
-- Relevant unit/component tests updated and passing; affected Playwright specs pass (or are reported as not runnable yet).
+- Relevant Vitest unit/component tests updated and passing; complete user journeys are manually verified in a browser or reported as not runnable yet.
 - Loading, empty, error, and responsive states verified.
 - Accessibility basics verified: semantic elements, labels, focus states, keyboard path, contrast.
 - Files created/modified are reported.

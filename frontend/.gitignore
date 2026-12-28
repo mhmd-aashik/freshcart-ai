@@ -53,8 +53,3 @@ Thumbs.db
 
 # Next.js generated types
 next-env.d.ts
-
-# Playwright
-test-results/
-playwright-report/
-blob-report/

@@ -81,18 +81,26 @@ development). The browser therefore sends it to both `http://localhost:4000` and
 
 ## Testing
 
-```bash
-# backend integration tests
-cd backend && bun run test:integration
+Automated tests use Vitest only:
 
-# frontend end-to-end tests (Playwright, uses Chrome channel)
-cd frontend && bun run test:e2e
+```bash
+# frontend unit/component tests (React Testing Library + jsdom)
+cd frontend && bun run test
+cd frontend && bun run test:cov
+
+# backend API integration tests (Vitest + Supertest + PostgreSQL)
+cd backend && bun run test:integration
 ```
 
-The Playwright suite provisions a local admin account through
-`bun run auth:provision-admin`, uses unique customer emails per run, and covers
-registration, duplicate email, login, invalid credentials, session persistence,
-logout invalidation, protected routes, admin authorization, privilege escalation
-attempts, untrusted origins, error mapping, rate limiting, and health checks.
-The backend rate limit is 10 sign-in attempts per minute per client IP; wait a
-minute before re-running the suite immediately after a rate-limit test.
+Frontend coverage includes validation schemas, safe error mapping, auth form
+behavior, Better Auth container calls, logout/session status, and server-side
+session/admin helpers. Backend integration tests cover registration, duplicate
+email, login, invalid credentials, session retrieval/expiry, logout
+invalidation, protected endpoints, roles, privilege escalation attempts,
+untrusted origins, rate limiting, and health/readiness.
+
+Complete browser journeys and browser-specific behavior (real HTTP-only cookies
+across ports, credentialed CORS, SSR redirects/hydration, responsive layouts,
+dark/light themes, keyboard/focus appearance) are verified manually using the
+checklist in `docs/testing.md`. The backend rate limit is 10 sign-in attempts per
+minute per client IP.
