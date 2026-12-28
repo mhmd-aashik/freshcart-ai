@@ -71,6 +71,25 @@ export class EnvironmentVariables {
   @Transform(toBoolean)
   @IsBoolean()
   SWAGGER_ENABLED: boolean = true;
+
+  @IsUrl({
+    require_tld: false,
+    require_protocol: true,
+    protocols: ["postgres", "postgresql"],
+  })
+  DATABASE_URL: string = "";
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  DATABASE_POOL_MIN: number = 2;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  DATABASE_POOL_MAX: number = 10;
 }
 
 export function validateEnv(
@@ -95,6 +114,12 @@ export function validateEnv(
       .flatMap((error) => Object.values(error.constraints ?? {}))
       .join("; ");
     throw new Error(`Invalid environment configuration: ${messages}`);
+  }
+
+  if (validatedConfig.DATABASE_POOL_MIN > validatedConfig.DATABASE_POOL_MAX) {
+    throw new Error(
+      "Invalid environment configuration: DATABASE_POOL_MIN must be less than or equal to DATABASE_POOL_MAX",
+    );
   }
 
   return validatedConfig;

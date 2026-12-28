@@ -21,6 +21,11 @@ export default defineConfig({
       FRONTEND_URL: "http://localhost:3000",
       API_PREFIX: "api/v1",
       SWAGGER_ENABLED: "true",
+      DATABASE_URL:
+        process.env["DATABASE_URL"] ??
+        "postgresql://freshcart@localhost:5432/freshcart",
+      DATABASE_POOL_MIN: "1",
+      DATABASE_POOL_MAX: "5",
     },
   },
 });
