@@ -5,6 +5,7 @@ import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
 import { validateEnv } from "./config/env.validation";
 import { DatabaseModule } from "./database/database.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { CategoriesModule } from "./modules/categories/categories.module";
 import { HealthModule } from "./modules/health/health.module";
 
 @Module({
@@ -16,6 +17,7 @@ import { HealthModule } from "./modules/health/health.module";
     }),
     DatabaseModule,
     AuthModule,
+    CategoriesModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }],
