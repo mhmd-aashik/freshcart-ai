@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { AuthFormError } from "@/lib/auth/errors";
 import {
   AUTH_INTEGRATION_PENDING_MESSAGE,
   AUTH_SUBMISSION_ERROR_MESSAGE,
@@ -49,8 +50,14 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
         return;
       }
       setFeedback({ tone: "info", message: AUTH_INTEGRATION_PENDING_MESSAGE });
-    } catch {
-      setFeedback({ tone: "error", message: AUTH_SUBMISSION_ERROR_MESSAGE });
+    } catch (error: unknown) {
+      setFeedback({
+        tone: "error",
+        message:
+          error instanceof AuthFormError
+            ? error.message
+            : AUTH_SUBMISSION_ERROR_MESSAGE,
+      });
     }
   };
 

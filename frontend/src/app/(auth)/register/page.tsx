@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { RegisterForm } from "@/components/auth/RegisterForm";
+import { RegisterFormContainer } from "@/components/auth/RegisterFormContainer";
 
 export const metadata: Metadata = {
   title: "Create account — FreshCart AI",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RegisterPage() {
-  return <RegisterForm />;
+  return <RegisterFormContainer />;
 }

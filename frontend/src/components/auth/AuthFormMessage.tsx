@@ -21,6 +21,8 @@ export function AuthFormMessage({
 
   return (
     <div
+      data-slot="auth-form-message"
+      data-tone={tone}
       className={cn(
         "flex items-start gap-3 rounded-lg border px-4 py-3 text-foreground",
         isError

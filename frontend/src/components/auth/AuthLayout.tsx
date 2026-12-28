@@ -34,7 +34,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
             <div className="flex items-center gap-1.5">
               <Button asChild variant="ghost" size="sm">
-                <Link href="/" aria-label="Back to storefront">
+                <Link href="/">
                   <ArrowLeft aria-hidden="true" />
                   <span className="sm:hidden">Store</span>
                   <span className="hidden sm:inline">Back to store</span>

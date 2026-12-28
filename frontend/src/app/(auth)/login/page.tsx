@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { LoginForm } from "@/components/auth/LoginForm";
+import { LoginFormContainer } from "@/components/auth/LoginFormContainer";
 
 export const metadata: Metadata = {
   title: "Sign in — FreshCart AI",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function LoginPage() {
-  return <LoginForm />;
+  return <LoginFormContainer />;
 }

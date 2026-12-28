@@ -1,5 +1,15 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import swc from "unplugin-swc";
 import { defineConfig } from "vitest/config";
+
+// Integration tests run against the local database configured in backend/.env.
+// Existing process environment variables take precedence over the file.
+const envFilePath = resolve(process.cwd(), ".env");
+if (existsSync(envFilePath)) {
+  process.loadEnvFile(envFilePath);
+}
 
 export default defineConfig({
   plugins: [
