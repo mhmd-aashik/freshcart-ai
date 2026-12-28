@@ -8,7 +8,10 @@ import { JsonLogger } from "./common/logger/json-logger";
 import type { NodeEnvironment } from "./config/env.validation";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+    bodyParser: false,
+  });
   app.useLogger(new JsonLogger());
   configureApp(app);
   app.enableShutdownHooks();

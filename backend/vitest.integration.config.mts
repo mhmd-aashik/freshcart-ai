@@ -21,6 +21,8 @@ export default defineConfig({
       FRONTEND_URL: "http://localhost:3000",
       API_PREFIX: "api/v1",
       SWAGGER_ENABLED: "true",
+      BETTER_AUTH_SECRET: "test-only-better-auth-secret-0123456789abcdef",
+      BETTER_AUTH_URL: "http://localhost:4000",
       DATABASE_URL:
         process.env["DATABASE_URL"] ??
         "postgresql://freshcart@localhost:5432/freshcart",

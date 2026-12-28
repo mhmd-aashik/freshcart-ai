@@ -2,4 +2,4 @@
  * Drizzle schema entry point.
  * Re-export module-owned tables here as they are introduced in approved phases.
  */
-export {};
+export * from "./auth";

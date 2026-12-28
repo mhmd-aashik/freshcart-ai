@@ -6,6 +6,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { DatabaseService } from "../../database/database.service";
+import { Public } from "../auth/decorators/public.decorator";
 import { HealthResponseDto } from "./health-response.dto";
 import { ReadinessResponseDto } from "./readiness-response.dto";
 
@@ -13,6 +14,7 @@ const SERVICE_NAME = "freshcart-ai-api";
 const SERVICE_VERSION = "1.0.0";
 
 @ApiTags("health")
+@Public()
 @Controller("health")
 export class HealthController {
   constructor(private readonly databaseService: DatabaseService) {}

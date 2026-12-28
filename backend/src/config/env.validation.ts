@@ -9,6 +9,7 @@ import {
   Matches,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from "class-validator";
 
@@ -17,6 +18,9 @@ export enum NodeEnvironment {
   Test = "test",
   Production = "production",
 }
+
+const BETTER_AUTH_SECRET_PLACEHOLDER =
+  "replace-with-a-strong-random-secret-at-least-32-characters";
 
 const toBoolean = ({ value }: { value: unknown }): unknown => {
   if (typeof value === "boolean") {
@@ -72,6 +76,21 @@ export class EnvironmentVariables {
   @IsBoolean()
   SWAGGER_ENABLED: boolean = true;
 
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(32, {
+    message: "BETTER_AUTH_SECRET must be at least 32 characters long",
+  })
+  BETTER_AUTH_SECRET: string = "";
+
+  @Transform(normalizeOrigin)
+  @IsUrl({
+    require_tld: false,
+    require_protocol: true,
+    protocols: ["http", "https"],
+  })
+  BETTER_AUTH_URL: string = "";
+
   @IsUrl({
     require_tld: false,
     require_protocol: true,
@@ -119,6 +138,21 @@ export function validateEnv(
   if (validatedConfig.DATABASE_POOL_MIN > validatedConfig.DATABASE_POOL_MAX) {
     throw new Error(
       "Invalid environment configuration: DATABASE_POOL_MIN must be less than or equal to DATABASE_POOL_MAX",
+    );
+  }
+
+  if (validatedConfig.BETTER_AUTH_SECRET === BETTER_AUTH_SECRET_PLACEHOLDER) {
+    throw new Error(
+      "Invalid environment configuration: BETTER_AUTH_SECRET must be a generated secret, not the .env.example placeholder",
+    );
+  }
+
+  if (
+    validatedConfig.NODE_ENV === NodeEnvironment.Production &&
+    !validatedConfig.BETTER_AUTH_URL.startsWith("https://")
+  ) {
+    throw new Error(
+      "Invalid environment configuration: BETTER_AUTH_URL must use https in production",
     );
   }
 
