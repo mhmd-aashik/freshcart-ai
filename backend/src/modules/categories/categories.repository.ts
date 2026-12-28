@@ -46,6 +46,15 @@ export interface CategoryListResult {
   total: number;
 }
 
+export interface CategoryWithParentState {
+  id: string;
+  parentId: string | null;
+  isActive: boolean;
+  deletedAt: Date | null;
+  parentIsActive: boolean | null;
+  parentDeletedAt: Date | null;
+}
+
 export interface CategoryCreateData {
   name: string;
   slug: string;
@@ -139,6 +148,51 @@ export class CategoriesRepository {
       .limit(1)
       .for("update");
     return rows[0] ?? null;
+  }
+
+  async findWithParentState(
+    id: string,
+  ): Promise<CategoryWithParentState | null> {
+    const rows = await this.db
+      .select({
+        id: categories.id,
+        parentId: categories.parentId,
+        isActive: categories.isActive,
+        deletedAt: categories.deletedAt,
+        parentIsActive: parentCategories.isActive,
+        parentDeletedAt: parentCategories.deletedAt,
+      })
+      .from(categories)
+      .leftJoin(parentCategories, eq(categories.parentId, parentCategories.id))
+      .where(eq(categories.id, id))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
+  async findSubtreeIds(categoryId: string): Promise<string[]> {
+    const condition =
+      or(eq(categories.id, categoryId), eq(categories.parentId, categoryId)) ??
+      sql`false`;
+    const rows = await this.db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(condition);
+    return rows.map((row) => row.id);
+  }
+
+  async findPubliclyVisibleIds(): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: categories.id })
+      .from(categories)
+      .leftJoin(parentCategories, eq(categories.parentId, parentCategories.id))
+      .where(
+        and(
+          isNull(categories.deletedAt),
+          eq(categories.isActive, true),
+          getPublicVisibilityCondition(),
+        ),
+      );
+    return rows.map((row) => row.id);
   }
 
   async lockByIds(ids: readonly string[]): Promise<Category[]> {

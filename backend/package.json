@@ -1,7 +1,7 @@
 {
   "name": "freshcart-ai-api",
   "version": "1.0.0",
-  "description": "FreshCart AI backend API — AI-native grocery shopping platform",
+  "description": "FreshCart AI backend API \u2014 AI-native grocery shopping platform",
   "private": true,
   "scripts": {
     "dev": "bun --watch src/main.ts",
@@ -22,7 +22,8 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "drizzle-kit check",
     "auth:provision-admin": "bun run scripts/provision-admin.ts",
-    "db:seed:categories": "bun run scripts/seed-categories.ts"
+    "db:seed:categories": "bun run scripts/seed-categories.ts",
+    "db:seed:products": "bun run scripts/seed-products.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

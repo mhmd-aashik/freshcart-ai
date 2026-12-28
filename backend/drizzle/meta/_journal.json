@@ -15,6 +15,13 @@
       "when": 1798458747676,
       "tag": "0001_freezing_kylun",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798467940585,
+      "tag": "0002_spotty_pixie",
+      "breakpoints": true
     }
   ]
 }

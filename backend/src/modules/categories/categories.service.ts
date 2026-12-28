@@ -9,6 +9,7 @@ import type { Category } from "../../database/schema/categories";
 import {
   CategoriesRepository,
   type CategoryUpdateChanges,
+  type CategoryWithParentState,
 } from "./categories.repository";
 import {
   CATEGORY_DEFAULT_LIMIT,
@@ -30,9 +31,25 @@ import { PaginatedCategoriesResponseDto } from "./dto/paginated-categories-respo
 import type { QueryCategoryDto } from "./dto/query-category.dto";
 import type { UpdateCategoryDto } from "./dto/update-category.dto";
 
+export type { CategoryWithParentState } from "./categories.repository";
+
 @Injectable()
 export class CategoriesService {
   constructor(private readonly categoriesRepository: CategoriesRepository) {}
+
+  async getProductCategoryState(
+    categoryId: string,
+  ): Promise<CategoryWithParentState | null> {
+    return this.categoriesRepository.findWithParentState(categoryId);
+  }
+
+  async getCategorySubtreeIds(categoryId: string): Promise<string[]> {
+    return this.categoriesRepository.findSubtreeIds(categoryId);
+  }
+
+  async getPubliclyVisibleCategoryIds(): Promise<string[]> {
+    return this.categoriesRepository.findPubliclyVisibleIds();
+  }
 
   listPublic(query: QueryCategoryDto): Promise<PaginatedCategoriesResponseDto> {
     return this.list(query, { publicOnly: true });
